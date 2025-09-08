@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mirror Brain - Personal Journal</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #f093fb;
+            --text-dark: #2d3748;
+            --text-light: #718096;
+            --background: #f7fafc;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            --shadow-hover: 0 10px 25px rgba(0, 0, 0, 0.15);
+            --border-radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            min-height: 100vh;
+            color: var(--text-dark);
+            overflow-x: hidden;
+        }
+
+        /* Loader Page Styles */
+        .loader-page {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .loader-title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 2rem;
+            text-align: center;
+            opacity: 0;
+            animation: fadeInUp 1s ease-out 0.5s forwards;
+        }
+
+        .loader-spinner {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Login Page Styles */
+        .login-page {
+            display: none;
+            min-height: 100vh;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .login-container {
+            background: var(--card-bg);
+            padding: 3rem 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-hover);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            transform: translateY(20px);
+            opacity: 0;
+            animation: slideInFadeIn 0.6s ease-out forwards;
+        }
+
+        @keyframes slideInFadeIn {
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .login-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-subtitle {
+            color: var(--text-light);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .password-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .password-input {
+            width: 100%;
+            padding: 1rem 3rem 1rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            background: var(--background);
+        }
+
+        .password-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 1rem;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .error-message {
+            color: #e53e3e;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .error-message.show {
+            opacity: 1;
+        }
+
+        /* Home Page Styles */
+        .home-page {
+            display: none;
+            min-height: 100vh;
+            background: var(--background);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .main-content {
+            padding: 3rem 0;
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .category-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .category-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .category-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+        }
+
+        .category-description {
+            color: var(--text-light);
+            line-height: 1.5;
+        }
+
+        .category-count {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 1rem;
+        }
+
+        .charts-section {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+
+        .charts-title {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            text-align: center;
+            color: var(--text-dark);
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .chart-wrapper {
+            background: var(--background);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+        }
+
+        .chart-wrapper h3 {
+            text-align: center;
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+            font-size: 1.2rem;
+        }
+
+        /* Category Page Styles */
+        .category-page {
+            display: none;
+            min-height: 100vh;
+            background: var(--background);
+        }
+
+        .category-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            text-align: center;
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 2rem;
+            top: 2rem;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateX(-5px);
+        }
+
+        .entry-form {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin: 2rem 0;
+        }
+
+        .entry-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-family: inherit;
+            resize: vertical;
+            transition: var(--transition);
+        }
+
+        .entry-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 1rem;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .entries-list {
+            margin-top: 2rem;
+        }
+
+        .entry-item {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 1rem;
+            transition: var(--transition);
+        }
+
+        .entry-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .entry-meta {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        .entry-date {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .entry-content {
+            line-height: 1.6;
+            color: var(--text-dark);
+        }
+
+        .no-entries {
+            text-align: center;
+            color: var(--text-light);
+            font-style: italic;
+            padding: 2rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .login-title {
+                font-size: 2rem;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .categories-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .back-btn {
+                position: static;
+                margin-bottom: 1rem;
+            }
+
+            .container {
+                padding: 0 1rem;
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loader Page -->
+    <div id="loaderPage" class="loader-page">
+        <h1 class="loader-title">Mirror Brain</h1>
+        <div class="loader-spinner"></div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="login-page">
+        <div class="login-container">
+            <h1 class="login-title">Mirror Brain</h1>
+            <p class="login-subtitle">Your personal reflection space</p>
+            <div class="password-container">
+                <input 
+                    type="password" 
+                    id="passwordInput" 
+                    class="password-input" 
+                    placeholder="Enter password"
+                    autocomplete="current-password"
+                >
+                <button type="button" class="password-toggle" id="passwordToggle">👁️</button>
+            </div>
+            <button class="login-btn" id="loginBtn">Enter Mirror Brain</button>
+            <div class="error-message" id="errorMessage">Incorrect password. Please try again.</div>
+        </div>
+    </div>
+
+    <!-- Home Page -->
+    <div id="homePage" class="home-page">
+        <div class="header">
+            <div class="container">
+                <h1>Welcome to Mirror Brain</h1>
+                <p>Reflect, learn, and grow through mindful journaling</p>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="main-content">
+                <div class="categories-grid">
+                    <a href="#" class="category-card" data-category="dreams">
+                        <span class="category-icon">🌙</span>
+                        <h3 class="category-title">Dreams</h3>
+                        <p class="category-description">Capture your dreams and subconscious thoughts</p>
+                        <span class="category-count" id="dreamsCount">0 entries</span>
+                    </a>
+
+                    <a href="#" class="category-card" data-category="thoughts">
+                        <span class="category-icon">💭</span>
+                        <h3 class="category-title">Thoughts</h3>
+                        <p class="category-description">Record your daily thoughts and reflections</p>
+                        <span class="category-count" id="thoughtsCount">0 entries</span>
+                    </a>
+
+                    <a href="#" class="category-card" data-category="hard">
+                        <span class="category-icon">⚡</span>
+                        <h3 class="category-title">Hard</h3>
+                        <p class="category-description">Process difficult experiences and challenges</p>
+                        <span class="category-count" id="hardCount">0 entries</span>
+                    </a>
+
+                    <a href="#" class="category-card" data-category="practical">
+                        <span class="category-icon">🔧</span>
+                        <h3 class="category-title">Practical</h3>
+                        <p class="category-description">Practical insights and actionable thoughts</p>
+                        <span class="category-count" id="practicalCount">0 entries</span>
+                    </a>
+
+                    <a href="#" class="category-card" data-category="learn">
+                        <span class="category-icon">📚</span>
+                        <h3 class="category-title">What Did You Learn</h3>
+                        <p class="category-description">Document your learning journey</p>
+                        <span class="category-count" id="learnCount">0 entries</span>
+                    </a>
+                </div>
+
+                <div class="charts-section">
+                    <h2 class="charts-title">Your Progress</h2>
+                    <div class="charts-container">
+                        <div class="chart-wrapper">
+                            <h3>Entries by Category</h3>
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                        <div class="chart-wrapper">
+                            <h3>Weekly Activity</h3>
+                            <canvas id="activityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Page -->
+    <div id="categoryPage" class="category-page">
+        <div class="category-header">
+            <div class="container" style="position: relative;">
+                <button class="back-btn" id="backBtn">← Back to Home</button>
+                <h1 id="categoryTitle">Category</h1>
+                <p id="categorySubtitle">Write your thoughts and reflections</p>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="main-content">
+                <div class="entry-form">
+                    <textarea 
+                        id="entryTextarea" 
+                        class="entry-textarea" 
+                        placeholder="What's on your mind? Share your thoughts..."
+                    ></textarea>
+                    <button class="submit-btn" id="submitEntry">Add Entry</button>
+                </div>
+
+                <div class="entries-list" id="entriesList">
+                    <div class="no-entries">No entries yet. Start by writing your first reflection!</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MirrorBrain {
+            constructor() {
+                this.currentCategory = null;
+                this.entries = this.loadEntries();
+                this.init();
+            }
+
+            init() {
+                this.showLoader();
+                this.bindEvents();
+                this.updateCategoryCounts();
+                this.renderCharts();
+            }
+
+            showLoader() {
+                setTimeout(() => {
+                    document.getElementById('loaderPage').classList.add('fade-out');
+                    setTimeout(() => {
+                        document.getElementById('loaderPage').style.display = 'none';
+                        this.showLogin();
+                    }, 500);
+                }, 2500);
+            }
+
+            showLogin() {
+                document.getElementById('loginPage').style.display = 'flex';
+            }
+
+            bindEvents() {
+                // Password toggle
+                document.getElementById('passwordToggle').addEventListener('click', () => {
+                    const input = document.getElementById('passwordInput');
+                    const toggle = document.getElementById('passwordToggle');
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        toggle.textContent = '🙈';
+                    } else {
+                        input.type = 'password';
+                        toggle.textContent = '👁️';
+                    }
+                });
+
+                // Login
+                document.getElementById('loginBtn').addEventListener('click', () => {
+                    this.handleLogin();
+                });
+
+                document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.handleLogin();
+                    }
+                });
+
+                // Category navigation
+                document.querySelectorAll('.category-card').forEach(card => {
+                    card.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const category = card.dataset.category;
+                        this.showCategory(category);
+                    });
+                });
+
+                // Back button
+                document.getElementById('backBtn').addEventListener('click', () => {
+                    this.showHome();
+                });
+
+                // Submit entry
+                document.getElementById('submitEntry').addEventListener('click', () => {
+                    this.submitEntry();
+                });
+
+                document.getElementById('entryTextarea').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && e.ctrlKey) {
+                        this.submitEntry();
+                    }
+                });
+            }
+
+            handleLogin() {
+                const password = document.getElementById('passwordInput').value;
+                const errorMsg = document.getElementById('errorMessage');
+
+                if (password === 'mirror2025') {
+                    document.getElementById('loginPage').style.display = 'none';
+                    this.showHome();
+                } else {
+                    errorMsg.classList.add('show');
+                    document.getElementById('passwordInput').value = '';
+                    setTimeout(() => {
+                        errorMsg.classList.remove('show');
+                    }, 3000);
+                }
+            }
+
+            showHome() {
+                document.getElementById('homePage').style.display = 'block';
+                document.getElementById('categoryPage').style.display = 'none';
+                this.updateCategoryCounts();
+                this.renderCharts();
+            }
+
+            showCategory(category) {
+                this.currentCategory = category;
+                const categoryData = this.getCategoryData(category);
+                
+                document.getElementById('categoryTitle').textContent = categoryData.title;
+                document.getElementById('categorySubtitle').textContent = categoryData.subtitle;
+                document.getElementById('entryTextarea').placeholder = categoryData.placeholder;
+                
+                document.getElementById('homePage').style.display = 'none';
+                document.getElementById('categoryPage').style.display = 'block';
+                
+                this.renderEntries();
+            }
+
+            getCategoryData(category) {
+                const data = {
+                    dreams: {
+                        title: '🌙 Dreams',
+                        subtitle: 'Capture your dreams and subconscious thoughts',
+                        placeholder: 'Describe your dream... What did you see, feel, or experience?'
+                    },
+                    thoughts: {
+                        title: '💭 Thoughts',
+                        subtitle: 'Record your daily thoughts and reflections',
+                        placeholder: 'What are you thinking about today? Share your inner dialogue...'
+                    },
+                    hard: {
+                        title: '⚡ Hard',
+                        subtitle: 'Process difficult experiences and challenges',
+                        placeholder: 'What challenging situation are you facing? How are you processing it?'
+                    },
+                    practical: {
+                        title: '🔧 Practical',
+                        subtitle: 'Practical insights and actionable thoughts',
+                        placeholder: 'What practical insights or solutions have you discovered?'
+                    },
+                    learn: {
+                        title: '📚 What Did You Learn',
+                        subtitle: 'Document your learning journey',
+                        placeholder: 'What new thing did you learn today? How will you apply it?'
+                    }
+                };
+                return data[category] || data.thoughts;
+            }
+
+            submitEntry() {
+                const textarea = document.getElementById('entryTextarea');
+                const content = textarea.value.trim();
+
+                if (!content) {
+                    textarea.focus();
+                    return;
+                }
+
+                const now = new Date();
+                const entry = {
+                    id: Date.now(),
+                    category: this.currentCategory,
+                    content: content,
+                    date: now.toISOString().split('T')[0],
+                    time: now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+                };
+
+                this.entries.push(entry);
+                this.saveEntries();
+                textarea.value = '';
+                this.renderEntries();
+            }
+
+            renderEntries() {
+                const entriesList = document.getElementById('entriesList');
+                const categoryEntries = this.entries
+                    .filter(entry => entry.category === this.currentCategory)
+                    .sort((a, b) => new Date(b.date + ' ' + b.time) - new Date(a.date + ' ' + a.time));
+
+                if (categoryEntries.length === 0) {
+                    entriesList.innerHTML = '<div class="no-entries">No entries yet. Start by writing your first reflection!</div>';
+                    return;
+                }
+
+                entriesList.innerHTML = categoryEntries.map(entry => `
+                    <div class="entry-item">
+                        <div class="entry-meta">
+                            <span class="entry-date">${this.formatDate(entry.date)} at ${entry.time}</span>
+                        </div>
+                        <div class="entry-content">${this.escapeHtml(entry.content)}</div>
+                    </div>
+                `).join('');
+            }
+
+            updateCategoryCounts() {
+                const categories = ['dreams', 'thoughts', 'hard', 'practical', 'learn'];
+                categories.forEach(category => {
+                    const count = this.entries.filter(entry => entry.category === category).length;
+                    const element = document.getElementById(category + 'Count');
+                    if (element) {
+                        element.textContent = `${count} ${count === 1 ? 'entry' : 'entries'}`;
+                    }
+                });
+            }
+
+            renderCharts() {
+                this.renderCategoryChart();
+                this.renderActivityChart();
+            }
+
+            renderCategoryChart() {
+                const ctx = document.getElementById('categoryChart');
+                if (!ctx) return;
+
+                const categories = ['dreams', 'thoughts', 'hard', 'practical', 'learn'];
+                const categoryLabels = ['Dreams', 'Thoughts', 'Hard', 'Practical', 'Learning'];
+                const data = categories.map(category => 
+                    this.entries.filter(entry => entry.category === category).length
+                );
+
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: categoryLabels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: [
+                                '#667eea',
+                                '#764ba2',
+                                '#f093fb',
+                                '#ffecd2',
+                                '#fcb69f'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderActivityChart() {
+                const ctx = document.getElementById('activityChart');
+                if (!ctx) return;
+
+                const last7Days = this.getLast7Days();
+                const activityData = last7Days.map(date => {
+                    return this.entries.filter(entry => entry.date === date).length;
+                });
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: last7Days.map(date => this.formatShortDate(date)),
+                        datasets: [{
+                            label: 'Entries',
+                            data: activityData,
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+
+            getLast7Days() {
+                const days = [];
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date();
+                    date.setDate(date.getDate() - i);
+                    days.push(date.toISOString().split('T')[0]);
+                }
+                return days;
+            }
+
+            formatDate(dateString) {
+                const date = new Date(dateString);
+                const today = new Date();
+                const yesterday = new Date(today);
+                yesterday.setDate(yesterday.getDate() - 1);
+
+                if (dateString === today.toISOString().split('T')[0]) {
+                    return 'Today';
+                } else if (dateString === yesterday.toISOString().split('T')[0]) {
+                    return 'Yesterday';
+                } else {
+                    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                }
+            }
+
+            formatShortDate(dateString) {
+                const date = new Date(dateString);
+                return date.toLocaleDateString([], { month: 'numeric', day: 'numeric' });
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replace(/\n/g, '<br>');
+            }
+
+            loadEntries() {
+                try {
+                    const stored = localStorage.getItem('mirrorBrainEntries');
+                    return stored ? JSON.parse(stored) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            saveEntries() {
+                try {
+                    localStorage.setItem('mirrorBrainEntries', JSON.stringify(this.entries));
+                } catch (e) {
+                    console.error('Failed to save entries:', e);
+                }
+            }
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new MirrorBrain();
+        });
+    </script>
+</body>
+</html>
